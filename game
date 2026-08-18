@@ -1,0 +1,417 @@
+import random
+import sys
+
+"""
+Sydney Aquarium Adventure
+A terminal-based interactive escape game
+"""
+
+
+def pause():
+    """Press Enter to continue. Typing 'check bag' shows the bag first."""
+    while True:
+        raw = input("\n  Press Enter to continue (or type 'check bag' to view your bag)... ").strip().lower()
+        if raw == "check bag":
+            return "check bag"
+        return  # any other input (including blank) moves on
+
+def pause_with_bag(gs):
+    """pause() that handles 'check bag' in a loop until player moves on."""
+    while True:
+        result = pause()
+        if result == "check bag":
+            gs.show_bag()
+        else:
+            break
+
+def divider():
+    print("-" * 45)
+
+def choice_menu(options, prompt="Your choice: "):
+    while True:
+        for i, opt in enumerate(options, 1):
+            print(f"  [{i}] {opt}")
+        print()
+        try:
+            val = int(input(f"  {prompt}"))
+            if 1 <= val <= len(options):
+                return val
+        except (ValueError, KeyboardInterrupt):
+            pass
+        print("  Please enter a valid option number!")
+
+def get_input(prompt=""):
+    return input(f"  {prompt}").strip()
+
+
+# Game
+class GameState:
+    def __init__(self, player_name):
+        self.player_name = player_name
+        self.attempts = 0
+        self.bag = {}
+        self.first_choice = None  # 'staff' / 'child' / 'dog'
+
+    def add_item(self, item):
+        if item in self.bag:
+            print(f"\n  You already have [{item}]!")
+        else:
+            self.bag[item] = True
+            print(f"\n  Obtained [{item}]!")
+
+    def remove_item(self, item):
+        if item in self.bag:
+            del self.bag[item]
+
+    def clear_bag(self):
+        self.bag.clear()
+        print("\n  Your bag has been cleared!")
+
+    def show_bag(self):
+        print("\n  Current bag:")
+        if not self.bag:
+            print("    (empty)")
+        else:
+            for k in self.bag:
+                print(f"    - {k}")
+
+    def show_status(self):
+        print(f"\n  Player: {self.player_name}  |  Attempts: {self.attempts}")
+        self.show_bag()
+        divider()
+
+
+# Levels
+def level_1(gs):
+    divider()
+    print("Level 1: Entrance")
+    divider()
+    print("""
+  It's a Sunday afternoon and you head to Sydney Aquarium.
+  You're about to buy a ticket to get in.
+  Three shadowy figures stand near the ticket counter...
+    """)
+
+    gs.show_status()
+
+    print("  Who do you approach?\n")
+    ch = choice_menu(["Staff member", "A child", "A dog"])
+    print()
+
+    if ch == 1:
+        gs.first_choice = 'staff'
+        print('  You: "Excuse me, how do I get in?"')
+        print('  Staff: "Please scan the QR code to enter."')
+        print('  (The staff hands you a ticket with a discount coupon.)')
+        gs.add_item("Discount Coupon")
+    elif ch == 2:
+        gs.first_choice = 'child'
+        print('  Child: "Here you go~"')
+        print('  (The child hands you a lollipop and leads you inside.)')
+        gs.add_item("Lollipop")
+    else:
+        gs.first_choice = 'dog'
+        print('  Dog: "Woof! Woof!"')
+        print('  (You grab the leash and the dog guides you in.)')
+        gs.add_item("Dog Treat")
+
+    pause_with_bag(gs)
+
+
+def level_2(gs):
+    divider()
+    print("Level 2: Deep Sea Tunnel")
+    divider()
+    print("""
+  You walk into the deep sea tunnel.
+  Giant stingrays glide overhead.
+  You spot a mirror, a lighter, and a conch shell.
+    """)
+
+    print("  What do you do?\n")
+    ch = choice_menu(["Approach the mirror", "Light the lighter", "Hold the conch to your ear"])
+    print()
+
+    if ch == 1:
+        print('  The mirror pulls you into an unknown world... you see your own shattered reflection.')
+        gs.add_item("Mirror Shard")
+    elif ch == 2:
+        print('  The lighter illuminates the entire tunnel.')
+        print('  You discover the jellyfish glowing brilliantly all around you.')
+        gs.add_item("Jellyfish Tentacle")
+    else:
+        print('  The conch calls out to you deeply...')
+        print('  You seem to hear the secrets of the ocean.')
+        gs.add_item("Conch Shell")
+
+    pause_with_bag(gs)
+
+
+def level_3(gs):
+    divider()
+    print("Level 3: Penguin Kingdom")
+    divider()
+    print("""
+  You receive an invitation from the Penguin King to attend a grand ball!
+  "Welcome, my friend. What will you do?"
+    """)
+
+    print("  What do you do?\n")
+    ch = choice_menu(["Dance", "Give a gift", "Refuse"])
+    print()
+
+    if ch == 1:
+        print('  You dance with the penguin prince and princesses!')
+        print('  The King is delighted and awards you a pearl.')
+        gs.add_item("Pearl")
+        pause_with_bag(gs)
+        return True
+
+    elif ch == 2:
+        print('  You open your bag...')
+        gs.show_bag()
+
+        all_items = list(gs.bag.keys())
+        if not all_items:
+            print('\n  Your bag is empty. You have nothing to offer...')
+            print('  "Is that so... Let my polar bear guard entertain you!"')
+            pause_with_bag(gs)
+            return _penguin_bear_battle(gs)
+        else:
+            print("\n  Which item do you give?\n")
+            opts = all_items + ["Cancel gift"]
+            ch2 = choice_menu(opts)
+
+            if ch2 == len(opts):  # Cancel gift
+                print('\n  The King grows impatient. The polar bear guard steps forward!')
+                pause_with_bag(gs)
+                return _penguin_bear_battle(gs)
+            else:
+                chosen = all_items[ch2 - 1]
+                gs.remove_item(chosen)
+                print(f'\n  You give [{chosen}].')
+                if chosen in ("Conch Shell", "Pearl"):
+                    print('  The Penguin King is overjoyed! You may pass!')
+                    pause_with_bag(gs)
+                    return True
+                else:
+                    print('  The Penguin King frowns. He is not impressed...')
+                    print('  "Bear, please take care of this guest!"')
+                    pause_with_bag(gs)
+                    return _penguin_bear_battle(gs)
+
+    else:
+        print('  You refuse the invitation. The polar bear guard blocks your path!')
+        pause_with_bag(gs)
+        return _penguin_bear_battle(gs)
+
+
+def _penguin_bear_battle(gs):
+    divider()
+    print("Dance Battle vs. Polar Bear Guard!")
+    divider()
+
+    if "Conch Shell" in gs.bag:
+        print("\n  You have a Conch Shell in your bag... Use it?\n")
+        use = choice_menu(["Use the Conch Shell", "No, face the bear directly"])
+        if use == 1:
+            print('\n  The conch plays a mysterious melody. The bear calms down...')
+            print('  You found the answer and passed through!')
+            pause_with_bag(gs)
+            return True
+
+    divider()
+    print("Dodge left or right? (Guess correctly 3 times in a row!)")
+    divider()
+    print('\n  The polar bear raises its giant paw. Which way do you dodge?')
+    print('  Get it right 3 times to pass!\n')
+
+    wins = 0
+    for rnd in range(1, 4):
+        print(f"\n  Round {rnd}  (Correct so far: {wins})\n")
+        ch = choice_menu(["Left", "Right"])
+        bear = random.choice([1, 2])
+        bear_str = "left" if bear == 1 else "right"
+        print(f"\n  The bear lunges to the [{bear_str}]!")
+        if ch == bear:
+            wins += 1
+            print('  You dodged it!')
+        else:
+            print('  You got hit...')
+            break
+
+    if wins == 3:
+        gs.add_item("Pearl")
+        print('\n  You dodged perfectly three times. The bear is impressed!')
+        pause_with_bag(gs)
+        return True
+    else:
+        gs.clear_bag()
+        print('\n  You got knocked away but managed to escape! Heading to Level 4...')
+        pause_with_bag(gs)
+        return True
+
+
+def level_4(gs):
+    divider()
+    print("Level 4: Touch Pool - FINAL BOSS")
+    divider()
+    print("""
+  You reach the touch pool experience zone.
+  A massive shark slowly moves toward you...
+  What do you do?
+    """)
+
+    print("  What do you do?\n")
+    ch = choice_menu(["Race the shark in swimming", "Run away", "Use an item from your bag"])
+    print()
+
+    if ch == 1:
+        print('  You swim as hard as you can, but the shark is too fast!')
+        print('  You lose... but the shark drops one of its teeth!')
+        gs.clear_bag()
+        gs.add_item("Shark Tooth")
+        print('\n  Stage failed. Back to Level 1!')
+        pause_with_bag(gs)
+        return False
+
+    elif ch == 2:
+        gs.clear_bag()
+        print('  You sprint out of the aquarium!')
+        print('\n  Stage failed. Back to Level 1!')
+        pause_with_bag(gs)
+        return False
+
+    else:
+        if not gs.bag:
+            print('  Your bag is empty. You have nothing to use...')
+            print('  Stage failed. Back to Level 1!')
+            pause_with_bag(gs)
+            return False
+
+        print('  You open your bag and choose an item:\n')
+        items = list(gs.bag.keys())
+        ch2 = choice_menu(items)
+        chosen = items[ch2 - 1]
+        print()
+
+        friendly = {"Lollipop", "Pearl", "Dog Treat", "Jellyfish Tentacle"}
+        scary    = {"Shark Tooth", "Mirror Shard"}
+        angry    = {"Conch Shell", "Discount Coupon"}
+
+        if chosen in friendly:
+            print(f'  You hold out [{chosen}]. The shark nudges it curiously...')
+            print('  The shark likes you! It wags its tail and lets you through!')
+            gs.clear_bag()
+            pause_with_bag(gs)
+            return True
+        elif chosen in scary:
+            print(f'  You hold out [{chosen}]. The shark flinches!')
+            print('  The shark turns and flees!')
+            gs.clear_bag()
+            pause_with_bag(gs)
+            return True
+        elif chosen in angry:
+            return _angry_shark(gs)
+        else:
+            print('  The shark has no interest in that...')
+            gs.clear_bag()
+            print('  Stage failed. Back to Level 1!')
+            pause_with_bag(gs)
+            return False
+
+
+def _angry_shark(gs):
+    divider()
+    print("The shark is furious!")
+    divider()
+    print('\n  The shark opens its jaw wide in anger...')
+
+    tooth_count = random.randint(10, 20)
+    row1 = random.randint(4, tooth_count - 4)
+    row2 = tooth_count - row1
+    print()
+    print("  " + "V" * row1)
+    print("  " + "V" * row2)
+    print()
+    print("  Count the shark's teeth (each V = 1 tooth). How many are there?")
+
+    try:
+        ans = int(get_input("Your answer: "))
+    except ValueError:
+        ans = -1
+
+    if ans == tooth_count:
+        print(f'\n  Correct! There were {tooth_count} teeth!')
+        print('  You throw a punch and knock the shark out. You escape the zone!')
+        gs.clear_bag()
+        pause_with_bag(gs)
+        return True
+    else:
+        print(f'\n  Wrong! The correct answer was {tooth_count}!')
+        if gs.first_choice == 'dog':
+            print('  Just then, the dog from Level 1 bursts in!')
+            print('  It guides you safely out of the shark zone!')
+            gs.clear_bag()
+            pause_with_bag(gs)
+            return True
+        else:
+            gs.clear_bag()
+            print('  Stage failed. Back to Level 1!')
+            pause_with_bag(gs)
+            return False
+
+
+# Main Loop 
+def run_attempt(gs):
+    gs.attempts += 1
+    print(f"\n  Attempt #{gs.attempts} begins!\n")
+
+    level_1(gs)
+    level_2(gs)
+    level_3(gs)
+    success = level_4(gs)
+    return success
+
+
+def main():
+    print("=" * 45)
+    print("    Sydney Aquarium Adventure")
+    print("=" * 45)
+    print("""
+  Welcome to Sydney Aquarium!
+  Four levels await. The items you collect
+  will shape your fate.
+
+  Tip: Between levels, when prompted to press
+  Enter, type 'check bag' to view your current
+  inventory before moving on.
+    """)
+
+    name = get_input("Enter your name: ")
+    if not name:
+        name = "Anonymous Explorer"
+    gs = GameState(name)
+
+    while True:
+        success = run_attempt(gs)
+        divider()
+        if success:
+            print(f"\n  Congratulations! You cleared the game!")
+            print(f"  Player: {gs.player_name}  |  Total attempts: {gs.attempts}")
+        else:
+            print(f"\n  Player: {gs.player_name}  |  Attempts so far: {gs.attempts}")
+
+        print("\n  Play again?\n")
+        ch = choice_menu(["Try again!", "Quit"])
+        if ch == 2:
+            print('\n  Thank you for playing Sydney Aquarium Adventure!')
+            break
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except KeyboardInterrupt:
+        print("\n\n  Game exited. Thanks for playing!\n")
+        sys.exit(0)
